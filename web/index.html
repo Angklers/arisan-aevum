@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arisan — rotating savings circle on Aevum (tUSD8)</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 auto; max-width: 880px; padding: 24px 16px 64px; line-height: 1.5; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin-top: 28px; border-bottom: 1px solid #8884; padding-bottom: 4px; }
+  .muted { opacity: .75; font-size: .92rem; }
+  .card { border: 1px solid #8885; border-radius: 10px; padding: 14px 16px; margin: 10px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  label { display: block; font-size: .85rem; opacity: .8; margin: 8px 0 2px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #8888; border-radius: 6px; background: inherit; color: inherit; }
+  input[type="number"] { width: 100%; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  button { padding: 8px 14px; border-radius: 8px; border: 1px solid #8888; background: #2563eb; color: #fff; cursor: pointer; font-size: .95rem; }
+  button.secondary { background: transparent; color: inherit; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button + button { margin-left: 6px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; border: 1px solid #8888; }
+  .pill.open { background: #fef3c7; color: #92400e; }
+  .pill.active { background: #dcfce7; color: #166534; }
+  .pill.finished { background: #dbeafe; color: #1e40af; }
+  .pill.cancelled { background: #fee2e2; color: #991b1b; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  td, th { border-bottom: 1px solid #8883; padding: 6px 4px; text-align: left; }
+  code { font-size: .88rem; }
+  #log { white-space: pre-wrap; font-size: .85rem; background: #0001; border-radius: 8px; padding: 10px; max-height: 220px; overflow: auto; }
+  .ok { color: #15803d; } .err { color: #b91c1c; }
+</style>
+</head>
+<body>
+<h1>🌀 Arisan</h1>
+<p class="muted">An on-chain rotating savings circle in tUSD8 on the Aevum testnet
+(QDay / Aevum Builder Challenge #1). Members contribute a fixed amount each
+round; the whole pot rotates to one member per round, in join order, enforced
+by the contract. No invoices, no escrow, no allowances — just arisan.</p>
+
+<h2>1. Wallet &amp; network</h2>
+<div class="card">
+  <div class="row">
+    <select id="network" style="max-width:220px">
+      <option value="aevum">Aevum testnet (chain 44005)</option>
+      <option value="local">Local anvil (chain 31337)</option>
+    </select>
+    <button id="connectBtn">Connect wallet</button>
+    <button id="switchBtn" class="secondary" disabled>Switch network</button>
+  </div>
+  <p id="walletInfo" class="muted">Not connected. You need MetaMask (or any injected wallet).</p>
+  <p class="muted">tUSD8 balance: <b id="tusdbalance">—</b> &nbsp;·&nbsp; gas token balance: <b id="nativebalance">—</b></p>
+  <div class="grid">
+    <div>
+      <label for="tokenAddr">Token address (tUSD8 on Aevum / MockUSD8 locally)</label>
+      <input id="tokenAddr" />
+    </div>
+    <div>
+      <label for="factoryAddr">ArisanFactory address</label>
+      <input id="factoryAddr" placeholder="0x… (paste after deploy)" />
+    </div>
+  </div>
+  <p class="muted">Tip: paste the factory address from <code>script/Deploy.s.sol</code>
+  output, or from the <code>out/local-demo.log</code> transcript for local runs.</p>
+</div>
+
+<h2>2. Create a circle</h2>
+<div class="card">
+  <div class="grid">
+    <div>
+      <label for="circleName">Circle name</label>
+      <input id="circleName" value="Arisan Keluarga" />
+    </div>
+    <div>
+      <label for="contribution">Contribution per round (tUSD8)</label>
+      <input id="contribution" type="number" min="0" step="0.000001" value="10" />
+    </div>
+    <div>
+      <label for="maxMembers">Max members (2–20)</label>
+      <input id="maxMembers" type="number" min="2" max="20" value="3" />
+    </div>
+    <div>
+      <label for="roundDays">Round length (days)</label>
+      <input id="roundDays" type="number" min="0.001" step="0.001" value="1" />
+    </div>
+  </div>
+  <p style="margin-top:12px"><button id="createBtn" disabled>Create circle</button></p>
+  <p class="muted">You become member #0, so you receive the first round's pot.
+  The circle auto-starts when it fills up; otherwise you can start it early
+  with at least 2 members.</p>
+</div>
+
+<h2>3. Circles</h2>
+<div class="card">
+  <div class="row">
+    <button id="refreshBtn" class="secondary" disabled>Refresh circles</button>
+    <span id="circlesCount" class="muted"></span>
+  </div>
+  <div id="circlesList"><p class="muted">Connect a wallet and set the factory address to list circles.</p></div>
+</div>
+
+<h2>4. Selected circle</h2>
+<div class="card" id="circleCard">
+  <p class="muted">No circle selected yet.</p>
+</div>
+
+<h2>Activity</h2>
+<pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="abi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
