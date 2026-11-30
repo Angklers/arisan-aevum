@@ -48,8 +48,9 @@ Indonesia and Southeast Asia — and none of the existing submissions do it.
 - Explorer link: https://explorer-test.qday.info/address/0xE9bb2bBa5e69454ff17113aF282B2Fd86172b2eb
 - Factory deploy tx: https://explorer-test.qday.info/tx/0xb5619d23b104c4beeb25aed55d9e85b79b832b88c7fe3180ca51d2a9a5dcefdd
 - Demo circle "Arisan Demo": `0x829dBDfDfee5EC4117296fEb8484C1DaA562a38e` (creation tx https://explorer-test.qday.info/tx/0xcdafd509c4716087c38c33950c6d9276e0db3e759c9feb411094581335efb3be) — full 3-round rotation on testnet: round 1 pot 3,000 → Alice; round 2 pot 2,000 → Carol (Bob missed, skipped); round 3 pot 3,000 → Carol; status Finished, total paid out 8,000 base units (0.008 tUSD8), contract balance 0. Full transcript: `out/live-demo.log` (also `scripts/live-demo.sh`).
-- Deployed commit: _TODO_ (explorer verification is currently broken on
+- Deployed commit: `48dbe82a22142d5d16a9d90af25ac8f6c932569b` (https://github.com/Angklers/arisan-aevum/commit/48dbe82a22142d5d16a9d90af25ac8f6c932569b; explorer verification is currently broken on
   Aevum, so the address + commit are listed here instead, per the rules)
+- Demo video (100 s, from the live testnet run): https://github.com/Angklers/arisan-aevum/blob/main/out/demo.mp4
 
 ## Setup
 
